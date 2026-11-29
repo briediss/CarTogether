@@ -12,6 +12,14 @@ import java.util.List;
 @Service
 public class TripMatchingService {
 
+    private static final int MAX_TIME_DIFFERENCE_MINUTES = 30;
+    private static final int MAX_DETOUR_MINUTES = 15;
+    private static final double MIN_DRIVER_RATING = 3.0;
+
+    private static final double KM_PER_FUEL_CONSUMPTION = 100.0;
+    private static final double CENTS_PER_EURO = 100.0;
+    private static final int DRIVER_COUNT = 1;
+
     private final TripRepository tripRepository;
 
     public TripMatchingService(TripRepository tripRepository) {
@@ -36,8 +44,8 @@ public class TripMatchingService {
                 .filter(trip -> trip.getDepartureCity().equalsIgnoreCase(departureCity))
                 .filter(trip -> trip.getArrivalCity().equalsIgnoreCase(arrivalCity))
                 .filter(trip -> trip.getAvailableSeats() > 0)
-                .filter(trip -> trip.getDriverRating() >= 3.0)
-                .filter(trip -> trip.getDetourMinutes() != null && trip.getDetourMinutes() <= 15)
+                .filter(trip -> trip.getDriverRating() >= MIN_DRIVER_RATING)
+                .filter(trip -> trip.getDetourMinutes() != null && trip.getDetourMinutes() <= MAX_DETOUR_MINUTES)
                 .filter(trip -> isTimeSuitable(trip.getDepartureTime(), departureTime))
                 .sorted(Comparator.comparingLong((Trip trip) -> Math.abs(Duration.between(departureTime, trip.getDepartureTime()).toSeconds()))
                 .thenComparingInt(trip -> trip.getDetourMinutes())
@@ -48,11 +56,11 @@ public class TripMatchingService {
     private boolean isTimeSuitable(LocalDateTime tripTime, LocalDateTime requestedTime){
 
         long difference = Math.abs(Duration.between(requestedTime, tripTime).toMinutes());
-        return difference <= 30;
+        return difference <= MAX_TIME_DIFFERENCE_MINUTES;
     }
 
     public double calculatePrice(Trip trip){
-        double fuelCost = trip.getDistanceKm()/100.0  * trip.getFuelConsumption() * trip.getFuelPrice();
-        return Math.round(fuelCost / (trip.getTotalSeats() + 1) * 100.0) / 100.0;
+        double fuelCost = trip.getDistanceKm()/KM_PER_FUEL_CONSUMPTION  * trip.getFuelConsumption() * trip.getFuelPrice();
+        return Math.round(fuelCost / (trip.getTotalSeats() + DRIVER_COUNT) * CENTS_PER_EURO) / CENTS_PER_EURO;
     }
 }
