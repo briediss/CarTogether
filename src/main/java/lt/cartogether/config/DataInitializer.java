@@ -41,6 +41,13 @@ public class DataInitializer implements CommandLineRunner {
         trip1.setDriverRating(4.8);
         trip1.setDetourMinutes(5);
 
+        trip1.setDepartureLatitude(54.6872);
+        trip1.setDepartureLongitude(25.2797);
+
+        trip1.setArrivalLatitude(54.8985);
+        trip1.setArrivalLongitude(23.9036);
+
+
         Trip trip2 = new Trip();
         trip2.setTenantId(1L);
         trip2.setDriverName("Lukas");
@@ -54,6 +61,12 @@ public class DataInitializer implements CommandLineRunner {
         trip2.setFuelPrice(2.3);
         trip2.setDriverRating(4.5);
         trip2.setDetourMinutes(10);
+
+        trip2.setDepartureLatitude(54.6872);
+        trip2.setDepartureLongitude(25.2797);
+
+        trip2.setArrivalLatitude(54.8985);
+        trip2.setArrivalLongitude(23.9036);
 
         Trip trip3 = new Trip();
         trip3.setTenantId(2L);
@@ -69,6 +82,12 @@ public class DataInitializer implements CommandLineRunner {
         trip3.setDriverRating(4.9);
         trip3.setDetourMinutes(20);
 
+        trip3.setDepartureLatitude(54.8985);
+        trip3.setDepartureLongitude(23.9036);
+
+        trip3.setArrivalLatitude(54.6872);
+        trip3.setArrivalLongitude(25.2797);
+
         Trip trip4 = new Trip();
         trip4.setTenantId(2L);
         trip4.setDriverName("Klemensas");
@@ -82,6 +101,12 @@ public class DataInitializer implements CommandLineRunner {
         trip4.setFuelPrice(2.3);
         trip4.setDriverRating(4.2);
         trip4.setDetourMinutes(0);
+
+        trip4.setDepartureLatitude(54.6872);
+        trip4.setDepartureLongitude(25.2797);
+
+        trip4.setArrivalLatitude(55.7033);
+        trip4.setArrivalLongitude(21.1443);
 
         tripRepository.save(trip1);
         tripRepository.save(trip2);

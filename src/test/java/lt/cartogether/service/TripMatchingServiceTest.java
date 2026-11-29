@@ -20,7 +20,7 @@ public class TripMatchingServiceTest {
     @BeforeEach
     public void setUp() {
         tripRepository = mock(TripRepository.class);
-        service = new TripMatchingService(tripRepository);
+        service = new TripMatchingService(tripRepository, mock(DetourService.class));
         departureTime = LocalDateTime.of(2026, 11, 11, 15, 0);
     }
 

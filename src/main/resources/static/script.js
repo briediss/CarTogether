@@ -6,8 +6,18 @@ const tenantSelect = document.getElementById('tenantSelect');
 const departureTimeInput = document.getElementById('departureTime');
 const bookingResults = document.getElementById("bookingResults");
 const refreshBookings = document.getElementById("refreshBookings");
+const pickupLocation = document.getElementById("pickupLocation");
+const dropoffLocation = document.getElementById("dropoffLocation");
 
-departureTimeInput.value = "2026-11-11T15:10";
+const tomorrow = new Date();
+tomorrow.setDate(tomorrow.getDate() + 1);
+tomorrow.setHours(15, 10, 0, 0);
+
+const year = tomorrow.getFullYear();
+const month = String(tomorrow.getMonth() + 1).padStart(2, "0");
+const day = String(tomorrow.getDate()).padStart(2, "0");
+
+departureTimeInput.value = `${year}-${month}-${day}T15:10`;
 
 searchForm.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -42,8 +52,11 @@ async function searchTrips() {
     const params = new URLSearchParams({
         departureCity: departureCity,
         arrivalCity: arrivalCity,
-        departureTime: departureTime
+        departureTime: departureTime,
     });
+
+    params.set("pickupLocation", pickupLocation.value);
+    params.set("dropoffLocation", dropoffLocation.value);
 
     try {
         const response = await fetch("/api/trips/search?" + params, {

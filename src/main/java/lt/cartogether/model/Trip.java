@@ -21,6 +21,13 @@ public class Trip {
     private String driverName;
     private String departureCity;
     private String arrivalCity;
+
+    private Double departureLatitude;
+    private Double departureLongitude;
+
+    private Double arrivalLatitude;
+    private Double arrivalLongitude;
+
     private LocalDateTime departureTime;
     private int availableSeats;
     private int totalSeats;
