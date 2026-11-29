@@ -3,6 +3,7 @@ package lt.cartogether.controller;
 import jakarta.servlet.http.HttpServletRequest;
 import lt.cartogether.dto.RegisterRequest;
 import lt.cartogether.dto.UserResponse;
+import lt.cartogether.model.Role;
 import lt.cartogether.model.User;
 import lt.cartogether.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -47,6 +48,7 @@ public class AuthController {
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setTenantId(1L);
+        user.setRole(Role.USER);
 
         userRepository.save(user);
 

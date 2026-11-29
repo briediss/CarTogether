@@ -1,6 +1,7 @@
 package lt.cartogether.service;
 
 import lt.cartogether.model.Trip;
+import lt.cartogether.repository.TenantSettingsRepository;
 import lt.cartogether.repository.TripRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ public class TripMatchingServiceTest {
     @BeforeEach
     public void setUp() {
         tripRepository = mock(TripRepository.class);
-        service = new TripMatchingService(tripRepository, mock(DetourService.class));
+        service = new TripMatchingService(tripRepository, mock(DetourService.class), mock(TenantSettingsRepository.class));
         departureTime = LocalDateTime.of(2026, 11, 11, 15, 0);
     }
 

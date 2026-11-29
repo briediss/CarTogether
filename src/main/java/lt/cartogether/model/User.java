@@ -23,6 +23,9 @@ public class User {
     @Column(nullable = false)
     private String passwordHash;
 
+    @Enumerated(EnumType.STRING)
+    private Role role = Role.USER;
+
     public User(){
     }
 }

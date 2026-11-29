@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Trips - CarTogether</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="nav-container">
+        <h2><a href="/" class="brand-link">Car<span>Together</span></a></h2>
+
+        <nav>
+            <a href="/">Search Rides</a>
+            <a href="/bookings.html">My Bookings</a>
+            <a href="/my-trips.html" class="nav-active">My Trips</a>
+            <a href="/publish.html">Publish Trip</a>
+        </nav>
+
+        <div id="userInfo">
+            <span id="username"></span>
+            <button id="logoutButton" type="button">Logout</button>
+        </div>
+    </div>
+</header>
+
+<main class="my-trips-page">
+
+    <a href="/" class="back-link">← Back to Search</a>
+
+    <div class="my-trips-heading">
+        <div>
+            <h1>My Trips</h1>
+            <p>View and manage your published trips.</p>
+        </div>
+
+        <a href="/publish.html" class="publish-link">+ Publish Trip</a>
+    </div>
+
+    <p id="myTripsMessage"></p>
+
+    <div id="myTripsResults">
+        <p>Loading trips...</p>
+    </div>
+
+</main>
+
+<footer>
+    <p>© 2026 CarTogether</p>
+</footer>
+
+<script src="/my-trips.js"></script>
+</body>
+</html>

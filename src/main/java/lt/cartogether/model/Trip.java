@@ -1,9 +1,6 @@
 package lt.cartogether.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -19,6 +16,10 @@ public class Trip {
 
     private Long tenantId;
     private String driverName;
+    @ManyToOne
+    @JoinColumn(name = "driver_id")
+    private User driver;
+
     private String departureCity;
     private String arrivalCity;
 
@@ -36,6 +37,8 @@ public class Trip {
     private double fuelPrice;
     private double driverRating;
     private Integer detourMinutes;
+
+    private Boolean cancelled = false;
 
     public Trip() {
     }

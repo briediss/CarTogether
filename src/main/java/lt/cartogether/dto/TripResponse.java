@@ -18,6 +18,7 @@ public class TripResponse {
     private double driverRating;
     private double pricePerPerson;
     private Integer detourMinutes;
+    private boolean cancelled;
 
     public TripResponse(Long id, String driverName, String departureCity, String arrivalCity, LocalDateTime departureTime, int availableSeats, double driverRating, double pricePerPerson, Integer detourMinutes) {
         this.id = id;

@@ -2,10 +2,7 @@ const searchForm = document.getElementById('searchForm');
 const tripResults = document.getElementById('tripResults');
 const message = document.getElementById('message');
 const resultsCount = document.getElementById('resultsCount');
-const tenantSelect = document.getElementById('tenantSelect');
 const departureTimeInput = document.getElementById('departureTime');
-const bookingResults = document.getElementById("bookingResults");
-const refreshBookings = document.getElementById("refreshBookings");
 const pickupLocation = document.getElementById("pickupLocation");
 const dropoffLocation = document.getElementById("dropoffLocation");
 const loginButton = document.getElementById("loginButton");
@@ -26,15 +23,6 @@ searchForm.addEventListener('submit', function (event) {
     event.preventDefault();
     searchTrips();
 });
-
-tenantSelect.addEventListener("change", function () {
-    tripResults.innerHTML = "";
-    resultsCount.textContent = "0 found";
-    message.textContent = "";
-    loadBookings();
-});
-
-refreshBookings.addEventListener("click", loadBookings);
 
 function showMessage(text, success) {
 
@@ -62,9 +50,7 @@ async function searchTrips() {
     params.set("dropoffLocation", dropoffLocation.value);
 
     try {
-        const response = await fetch("/api/trips/search?" + params, {
-            headers: {"X-API-Key": tenantSelect.value}
-        });
+        const response = await fetch("/api/trips/search?" + params);
 
         if (!response.ok) {
             throw new Error(await response.text());
@@ -184,7 +170,6 @@ async function bookTrip(tripId, button) {
         const response = await fetch("/api/bookings?tripId=" + tripId, {
             method: "POST",
             headers: {
-                "X-API-Key": tenantSelect.value,
                 "X-CSRF-TOKEN": csrfToken
             }
         });
@@ -194,129 +179,7 @@ async function bookTrip(tripId, button) {
         }
 
         await searchTrips();
-        await loadBookings();
         showMessage("Seat reserved successfully!", true);
-
-    } catch (error) {
-        showMessage(error.message, false);
-    } finally {
-        button.disabled = false;
-    }
-}
-
-async function loadBookings() {
-    bookingResults.replaceChildren();
-
-    try {
-        const response = await fetch("/api/bookings", {
-            headers: {
-                "X-API-Key": tenantSelect.value
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error(await response.text());
-        }
-
-        const bookings = await response.json();
-        displayBookings(bookings);
-
-    } catch (error) {
-        showMessage(error.message, false);
-    }
-}
-
-function displayBookings(bookings) {
-    bookingResults.replaceChildren();
-
-    if (bookings.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "empty-message";
-        empty.textContent = "No bookings found.";
-        bookingResults.appendChild(empty);
-        return;
-    }
-
-    bookings.forEach(function (booking) {
-        const card = document.createElement("div");
-        card.className = "booking-card";
-
-        const details = document.createElement("div");
-
-        const title = document.createElement("h3");
-        title.textContent = booking.trip.departureCity +
-            " → " + booking.trip.arrivalCity;
-
-        const driver = document.createElement("p");
-        driver.textContent = "Driver: " + booking.trip.driverName;
-
-        const date = document.createElement("p");
-        date.textContent = "Departure: " +
-            booking.trip.departureTime.replace("T", " ").substring(0, 16);
-
-        const number = document.createElement("p");
-        number.textContent = "Booking #" + booking.id;
-
-        details.append(title, driver, date, number);
-
-        const actions = document.createElement("div");
-        actions.className = "booking-actions";
-
-        const status = document.createElement("span");
-        status.className = "booking-status";
-
-        if (booking.cancelled) {
-            status.textContent = "Cancelled";
-            status.classList.add("status-cancelled");
-        } else {
-            status.textContent = "Active";
-            status.classList.add("status-active");
-        }
-
-        actions.appendChild(status);
-
-        if (!booking.cancelled) {
-            const cancelButton = document.createElement("button");
-            cancelButton.className = "cancel-button";
-            cancelButton.textContent = "Cancel Booking";
-
-            cancelButton.addEventListener("click", function () {
-                cancelBooking(booking.id, cancelButton);
-            });
-
-            actions.appendChild(cancelButton);
-        }
-
-        card.append(details, actions);
-        bookingResults.appendChild(card);
-    });
-}
-
-async function cancelBooking(bookingId, button) {
-    if (!confirm("Are you sure you want to cancel this booking?")) {
-        return;
-    }
-
-    button.disabled = true;
-
-    try {
-        const csrfToken = await getCsrfToken();
-        const response = await fetch("/api/bookings/" + bookingId + "/cancel", {
-            method: "PATCH",
-            headers: {
-                "X-API-Key": tenantSelect.value,
-                "X-CSRF-TOKEN": csrfToken
-            }
-        });
-
-        if (!response.ok) {
-            throw new Error(await response.text());
-        }
-
-        await loadBookings();
-        await searchTrips();
-
-        showMessage("Booking cancelled successfully!", true);
 
     } catch (error) {
         showMessage(error.message, false);
@@ -376,5 +239,3 @@ logoutButton.addEventListener("click", async () => {
 });
 
 loadCurrentUser();
-
-loadBookings();

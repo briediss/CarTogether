@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Publish Trip - CarTogether</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="nav-container">
+        <h2><a href="/" class="brand-link">Car<span>Together</span></a></h2>
+        <nav>
+            <a href="/#search">Search Rides</a>
+            <a href="/#bookings">My Bookings</a>
+            <a href="/my-trips.html">My Trips</a>
+            <a href="/publish.html" class="nav-active">Publish Trip</a>
+        </nav>
+        <div id="userInfo">
+            <span id="username" style="display: none;"></span>
+            <button id="logoutButton" type="button" style="display: none;">Logout</button>
+        </div>
+    </div>
+</header>
+
+<main class="publish-page">
+
+    <a href="/" class="back-link">← Back to Search</a>
+
+    <div class="publish-intro">
+        <h1>Publish a Trip</h1>
+        <p>Share your journey with other passengers.</p>
+    </div>
+
+    <section class="publish-section" id="publish">
+        <form id="publishForm" class="publish-form">
+
+            <h2 class="publish-subtitle">Trip details</h2>
+
+            <div class="publish-fields">
+                <div class="form-group">
+                    <label for="publishDeparture">From</label>
+                    <select id="publishDeparture" required>
+                        <option value="Vilnius">Vilnius</option>
+                        <option value="Kaunas">Kaunas</option>
+                        <option value="Klaipėda">Klaipėda</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="publishArrival">To</label>
+                    <select id="publishArrival" required>
+                        <option value="Kaunas">Kaunas</option>
+                        <option value="Vilnius">Vilnius</option>
+                        <option value="Klaipėda">Klaipėda</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="publishTime">Departure Date & Time</label>
+                    <input type="datetime-local" id="publishTime" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="publishSeats">Available Seats</label>
+                    <input type="number" id="publishSeats" min="1" max="8" value="3" required>
+                </div>
+            </div>
+
+            <h2 class="publish-subtitle costs-title">Travel costs</h2>
+
+            <div class="publish-fields costs-fields">
+                <div class="form-group">
+                    <label for="publishDistance">Distance (km)</label>
+                    <input type="number" id="publishDistance" min="0.1" step="0.1" value="100" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="publishConsumption">Fuel Consumption (l/100 km)</label>
+                    <input type="number" id="publishConsumption" min="0.1" step="0.1" value="6" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="publishFuelPrice">Fuel Price (€/l)</label>
+                    <input type="number" id="publishFuelPrice" min="0.01" step="0.01" value="1.60" required>
+                </div>
+            </div>
+
+            <button type="submit" class="publish-submit">Publish Trip</button>
+
+        </form>
+
+        <p id="publishMessage"></p>
+    </section>
+
+</main>
+
+<footer>
+    <p>© 2026 CarTogether</p>
+</footer>
+
+<script src="/publish.js"></script>
+</body>
+</html>

@@ -3,6 +3,7 @@ package lt.cartogether.service;
 import lt.cartogether.dto.TripMatch;
 import lt.cartogether.model.GeoPoint;
 import lt.cartogether.model.Trip;
+import lt.cartogether.repository.TenantSettingsRepository;
 import lt.cartogether.repository.TripRepository;
 import org.springframework.stereotype.Service;
 
@@ -24,10 +25,12 @@ public class TripMatchingService {
 
     private final TripRepository tripRepository;
     private final DetourService detourService;
+    private final TenantSettingsRepository tenantSettingsRepository;
 
-    public TripMatchingService(TripRepository tripRepository, DetourService detourService){
+    public TripMatchingService(TripRepository tripRepository, DetourService detourService, TenantSettingsRepository tenantSettingsRepository){
         this.tripRepository = tripRepository;
         this.detourService = detourService;
+        this.tenantSettingsRepository = tenantSettingsRepository;
     }
 
     public List<Trip> searchTrips(Long tenantId, String departureCity, String arrivalCity, LocalDateTime departureTime){
@@ -48,6 +51,7 @@ public class TripMatchingService {
                 .filter(trip -> trip.getDepartureCity().equalsIgnoreCase(departureCity))
                 .filter(trip -> trip.getArrivalCity().equalsIgnoreCase(arrivalCity))
                 .filter(trip -> trip.getAvailableSeats() > 0)
+                .filter(trip -> !Boolean.TRUE.equals(trip.getCancelled()))
                 .filter(trip -> trip.getDriverRating() >= MIN_DRIVER_RATING)
                 .filter(trip -> trip.getDetourMinutes() <= MAX_DETOUR_MINUTES)
                 .filter(trip -> isTimeSuitable(trip.getDepartureTime(), departureTime))
@@ -55,6 +59,12 @@ public class TripMatchingService {
                         .thenComparingInt(Trip::getDetourMinutes)
                         .thenComparingDouble(this::calculatePrice))
                 .toList();
+    }
+
+    private int getMaxDetourMinutes(Long tenantId) {
+        return tenantSettingsRepository.findById(tenantId)
+                .orElseThrow(() -> new IllegalStateException("Tenant settings not found"))
+                .getMaxDetourMinutes();
     }
 
     public List<TripMatch> searchTripsWithDetour(Long tenantId, String departureCity, String arrivalCity, LocalDateTime departureTime, GeoPoint pickup, GeoPoint dropoff){
@@ -71,10 +81,13 @@ public class TripMatchingService {
             throw new IllegalArgumentException("Departure and arrival cities must be different");
         }
 
+        int maxDetourMinutes = getMaxDetourMinutes(tenantId);
+
         return tripRepository.findByTenantId(tenantId).stream()
                 .filter(trip -> trip.getDepartureCity().equalsIgnoreCase(departureCity))
                 .filter(trip -> trip.getArrivalCity().equalsIgnoreCase(arrivalCity))
                 .filter(trip -> trip.getAvailableSeats() > 0)
+                .filter(trip -> !Boolean.TRUE.equals(trip.getCancelled()))
                 .filter(trip -> trip.getDriverRating() >= MIN_DRIVER_RATING)
                 .filter(trip -> isTimeSuitable(trip.getDepartureTime(), departureTime))
                 .filter(trip -> trip.getDepartureLatitude() != null && trip.getDepartureLongitude() != null && trip.getArrivalLatitude() != null && trip.getArrivalLongitude() != null)
@@ -86,7 +99,7 @@ public class TripMatchingService {
 
                     return new TripMatch(trip, detour);
                 })
-                .filter(match -> match.detourMinutes() <= MAX_DETOUR_MINUTES)
+                .filter(match -> match.detourMinutes() <= maxDetourMinutes)
                 .sorted(Comparator.comparingLong((TripMatch match) -> Math.abs(Duration.between(departureTime, match.trip().getDepartureTime()).toSeconds()))
                         .thenComparingDouble(TripMatch::detourMinutes)
                         .thenComparingDouble(match -> calculatePrice(match.trip())))

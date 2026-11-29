@@ -2,6 +2,8 @@ package lt.cartogether.config;
 
 import lt.cartogether.model.Trip;
 import lt.cartogether.repository.TripRepository;
+import lt.cartogether.model.TenantSettings;
+import lt.cartogether.repository.TenantSettingsRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
