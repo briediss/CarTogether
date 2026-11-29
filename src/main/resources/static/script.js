@@ -8,6 +8,9 @@ const bookingResults = document.getElementById("bookingResults");
 const refreshBookings = document.getElementById("refreshBookings");
 const pickupLocation = document.getElementById("pickupLocation");
 const dropoffLocation = document.getElementById("dropoffLocation");
+const loginButton = document.getElementById("loginButton");
+const username = document.getElementById("username");
+const logoutButton = document.getElementById("logoutButton");
 
 const tomorrow = new Date();
 tomorrow.setDate(tomorrow.getDate() + 1);
@@ -162,14 +165,28 @@ function displayTrips(trips) {
     });
 }
 
+async function getCsrfToken() {
+    const response = await fetch("/api/auth/csrf");
+
+    if (!response.ok) {
+        throw new Error("Failed to get CSRF token");
+    }
+
+    return await response.text();
+}
+
 async function bookTrip(tripId, button) {
     button.disabled = true;
     message.textContent = "";
 
     try {
+        const csrfToken = await getCsrfToken();
         const response = await fetch("/api/bookings?tripId=" + tripId, {
             method: "POST",
-            headers: {"X-API-Key": tenantSelect.value}
+            headers: {
+                "X-API-Key": tenantSelect.value,
+                "X-CSRF-TOKEN": csrfToken
+            }
         });
 
         if (!response.ok) {
@@ -283,14 +300,14 @@ async function cancelBooking(bookingId, button) {
     button.disabled = true;
 
     try {
-        const response = await fetch(
-            "/api/bookings/" + bookingId + "/cancel", {
-                method: "PATCH",
-                headers: {
-                    "X-API-Key": tenantSelect.value
-                }
+        const csrfToken = await getCsrfToken();
+        const response = await fetch("/api/bookings/" + bookingId + "/cancel", {
+            method: "PATCH",
+            headers: {
+                "X-API-Key": tenantSelect.value,
+                "X-CSRF-TOKEN": csrfToken
             }
-        );
+        });
 
         if (!response.ok) {
             throw new Error(await response.text());
@@ -307,5 +324,57 @@ async function cancelBooking(bookingId, button) {
         button.disabled = false;
     }
 }
+
+async function loadCurrentUser() {
+
+    try {
+        const response = await fetch("/api/auth/me", {
+            headers: {"Accept": "application/json"}
+        });
+
+        if (!response.ok || response.redirected) {
+            return;
+        }
+
+        const user = await response.json();
+
+        username.textContent = user.name;
+        username.style.display = "inline";
+        loginButton.style.display = "none";
+        logoutButton.style.display = "inline";
+
+    } catch (error) {
+        console.error("Failed to load user:", error);
+    }
+}
+
+logoutButton.addEventListener("click", async () => {
+    try {
+        const csrfResponse = await fetch("/api/auth/csrf");
+        if (!csrfResponse.ok) {
+            throw new Error("Failed to get CSRF token");
+        }
+
+        const csrfToken = await csrfResponse.text();
+
+        const response = await fetch("/logout", {
+            method: "POST",
+            headers: {
+                "X-CSRF-TOKEN": csrfToken
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Logout failed");
+        }
+
+        window.location.href = "/login.html?logout";
+
+    } catch (error) {
+        console.error("Logout error:", error);
+    }
+});
+
+loadCurrentUser();
 
 loadBookings();
