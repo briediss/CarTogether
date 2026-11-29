@@ -40,3 +40,5 @@ build/
 
 .postman/
 postman/
+
+.env
