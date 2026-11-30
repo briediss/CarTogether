@@ -39,22 +39,36 @@
             <h2 class="publish-subtitle">Trip details</h2>
 
             <div class="publish-fields">
-                <div class="form-group">
+                <div class="form-group address-group">
                     <label for="publishDeparture">From</label>
-                    <select id="publishDeparture" required>
-                        <option value="Vilnius">Vilnius</option>
-                        <option value="Kaunas">Kaunas</option>
-                        <option value="Klaipėda">Klaipėda</option>
-                    </select>
+                    <input type="text" id="publishDeparture"
+                           placeholder="Select departure city"
+                           autocomplete="off" required>
+                    <div id="publishDepartureSuggestions" class="address-suggestions" hidden></div>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group address-group">
                     <label for="publishArrival">To</label>
-                    <select id="publishArrival" required>
-                        <option value="Kaunas">Kaunas</option>
-                        <option value="Vilnius">Vilnius</option>
-                        <option value="Klaipėda">Klaipėda</option>
-                    </select>
+                    <input type="text" id="publishArrival"
+                           placeholder="Select arrival city"
+                           autocomplete="off" required>
+                    <div id="publishArrivalSuggestions" class="address-suggestions" hidden></div>
+                </div>
+
+                <div class="form-group address-group">
+                    <label for="publishDepartureAddress">Departure Address</label>
+                    <input type="text" id="publishDepartureAddress"
+                           placeholder="Enter departure address"
+                           autocomplete="off" required>
+                    <div id="publishDepartureAddressSuggestions" class="address-suggestions" hidden></div>
+                </div>
+
+                <div class="form-group address-group">
+                    <label for="publishArrivalAddress">Arrival Address</label>
+                    <input type="text" id="publishArrivalAddress"
+                           placeholder="Enter arrival address"
+                           autocomplete="off" required>
+                    <div id="publishArrivalAddressSuggestions" class="address-suggestions" hidden></div>
                 </div>
 
                 <div class="form-group">
@@ -72,8 +86,9 @@
 
             <div class="publish-fields costs-fields">
                 <div class="form-group">
-                    <label for="publishDistance">Distance (km)</label>
-                    <input type="number" id="publishDistance" min="0.1" step="0.1" value="100" required>
+                    <label>Distance</label>
+                    <p id="publishDistanceText">Select both addresses</p>
+                    <input type="hidden" id="publishDistance">
                 </div>
 
                 <div class="form-group">

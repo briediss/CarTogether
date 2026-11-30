@@ -8,13 +8,13 @@ import lt.cartogether.model.Trip;
 import lt.cartogether.model.User;
 import lt.cartogether.repository.TripRepository;
 import lt.cartogether.repository.UserRepository;
-import lt.cartogether.service.LocationService;
 import lt.cartogether.service.TenantService;
 import lt.cartogether.service.TripMatchingService;
 import lt.cartogether.service.TripService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
 import java.time.LocalDateTime;
@@ -26,15 +26,13 @@ public class TripController {
 
     private final TripMatchingService tripMatchingService;
     private final TenantService tenantService;
-    private final LocationService locationService;
     private final TripService tripService;
     private final UserRepository userRepository;
     private final TripRepository tripRepository;
 
-    public TripController(TripMatchingService tripMatchingService, TenantService tenantService, LocationService locationService, TripService tripService, UserRepository userRepository, TripRepository tripRepository) {
+    public TripController(TripMatchingService tripMatchingService, TenantService tenantService, TripService tripService, UserRepository userRepository, TripRepository tripRepository) {
         this.tripMatchingService = tripMatchingService;
         this.tenantService = tenantService;
-        this.locationService = locationService;
         this.tripService = tripService;
         this.userRepository = userRepository;
         this.tripRepository = tripRepository;
@@ -51,20 +49,30 @@ public class TripController {
         return user;
     }
 
+    private boolean isInLithuaniaBounds(double lat, double lon){
+        return Double.isFinite(lat) && Double.isFinite(lon) && lat >= 53.8 && lat <= 56.5 && lon >= 20.8 && lon <= 26.9;
+    }
+
     @GetMapping("/search")
     public List<TripResponse> searchTrips(
             Principal principal,
             @RequestParam("departureCity") String departureCity,
             @RequestParam("arrivalCity") String arrivalCity,
             @RequestParam("departureTime") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime departureTime,
-            @RequestParam("pickupLocation") String pickupLocation,
-            @RequestParam("dropoffLocation") String dropoffLocation) {
+            @RequestParam("pickupLat") double pickupLat,
+            @RequestParam("pickupLon") double pickupLon,
+            @RequestParam("dropoffLat") double dropoffLat,
+            @RequestParam("dropoffLon") double dropoffLon) {
 
         User user = getCurrentUser(principal);
         Long tenantId = user.getTenantId();
 
-        GeoPoint pickup = locationService.getLocation(pickupLocation);
-        GeoPoint dropoff = locationService.getLocation(dropoffLocation);
+        if (!isInLithuaniaBounds(pickupLat, pickupLon) || !isInLithuaniaBounds(dropoffLat, dropoffLon)){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid Lithuanian coordinates");
+        }
+
+        GeoPoint pickup = new GeoPoint(pickupLat, pickupLon);
+        GeoPoint dropoff = new GeoPoint(dropoffLat, dropoffLon);
 
         List<TripMatch> trips = tripMatchingService.searchTripsWithDetour(tenantId, departureCity, arrivalCity, departureTime, pickup, dropoff);
 

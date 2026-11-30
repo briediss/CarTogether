@@ -11,9 +11,12 @@ public class CreateTripRequest {
 
     private String departureCity;
     private String arrivalCity;
+    private double departureLat;
+    private double departureLon;
+    private double arrivalLat;
+    private double arrivalLon;
     private LocalDateTime departureTime;
     private int totalSeats;
-    private double distanceKm;
     private double fuelConsumption;
     private double fuelPrice;
 }

@@ -25,6 +25,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/cartogether
       SPRING_DATASOURCE_USERNAME: cartogether
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      GEOAPIFY_API_KEY: ${GEOAPIFY_API_KEY}
     depends_on:
       postgres:
         condition: service_healthy

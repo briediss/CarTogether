@@ -35,16 +35,18 @@
 
         <form id="searchForm" class="search-form">
 
-            <div class="form-group">
+            <div class="form-group address-group">
                 <label for="departureCity">From</label>
                 <input type="text" id="departureCity"
-                       value="Vilnius" required>
+                       placeholder="Select departure city" autocomplete="off" required>
+                <div id="departureCitySuggestions" class="address-suggestions" hidden></div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group address-group">
                 <label for="arrivalCity">To</label>
                 <input type="text" id="arrivalCity"
-                       value="Kaunas" required>
+                       placeholder="Select arrival city" autocomplete="off" required>
+                <div id="arrivalCitySuggestions" class="address-suggestions" hidden></div>
             </div>
 
             <div class="form-group">
@@ -53,20 +55,20 @@
                        id="departureTime" required>
             </div>
 
-            <div class="form-group">
+            <div class="form-group address-group">
                 <label for="pickupLocation">Pickup Location</label>
-                <select id="pickupLocation" required>
-                    <option value="grigiskes">Grigiškės</option>
-                    <option value="vievis">Vievis</option>
-                </select>
+                <input type="text" id="pickupLocation"
+                       placeholder="Enter pickup address"
+                       autocomplete="off" required>
+                <div id="pickupSuggestions" class="address-suggestions" hidden></div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group address-group">
                 <label for="dropoffLocation">Drop-off Location</label>
-                <select id="dropoffLocation" required>
-                    <option value="elektrenai">Elektrėnai</option>
-                    <option value="zizmariai">Žiežmariai</option>
-                </select>
+                <input type="text" id="dropoffLocation"
+                       placeholder="Enter drop-off address"
+                       autocomplete="off" required>
+                <div id="dropoffSuggestions" class="address-suggestions" hidden></div>
             </div>
 
             <button type="submit" id="searchButton">

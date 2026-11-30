@@ -19,10 +19,12 @@ public class TripService {
 
     private final TripRepository tripRepository;
     private final BookingRepository bookingRepository;
+    private final RouteDistanceService routeDistanceService;
 
-    public TripService(TripRepository tripRepository, BookingRepository bookingRepository) {
+    public TripService(TripRepository tripRepository, BookingRepository bookingRepository, RouteDistanceService routeDistanceService) {
         this.tripRepository = tripRepository;
         this.bookingRepository = bookingRepository;
+        this.routeDistanceService = routeDistanceService;
     }
 
     @Transactional
@@ -51,12 +53,23 @@ public class TripService {
             throw new IllegalArgumentException("Invalid number of seats");
         }
 
-        if (!Double.isFinite(request.getDistanceKm()) || !Double.isFinite(request.getFuelConsumption()) || !Double.isFinite(request.getFuelPrice()) || request.getDistanceKm() <= 0 || request.getFuelConsumption() <= 0 || request.getFuelPrice() <= 0){
+        if (!Double.isFinite(request.getFuelConsumption()) || !Double.isFinite(request.getFuelPrice()) || request.getFuelConsumption() <= 0 || request.getFuelPrice() <= 0){
             throw new IllegalArgumentException("Invalid fuel or distance values");
         }
 
-        GeoPoint start = getCityCoordinates(departureCity);
-        GeoPoint end = getCityCoordinates(arrivalCity);
+        if (!isInLithuaniaBounds(request.getDepartureLat(), request.getDepartureLon()) || !isInLithuaniaBounds(request.getArrivalLat(), request.getArrivalLon())){
+            throw new IllegalArgumentException("Invalid departure or arrival coordinates");
+        }
+
+        GeoPoint start = new GeoPoint(request.getDepartureLat(), request.getDepartureLon());
+        GeoPoint end = new GeoPoint(request.getArrivalLat(), request.getArrivalLon());
+
+        double distanceKm = routeDistanceService.calculateDistance(
+                start.getLatitude(),
+                start.getLongitude(),
+                end.getLatitude(),
+                end.getLongitude()
+        );
 
         Trip trip = new Trip();
         trip.setTenantId(user.getTenantId());
@@ -67,7 +80,7 @@ public class TripService {
         trip.setDepartureTime(request.getDepartureTime());
         trip.setTotalSeats(request.getTotalSeats());
         trip.setAvailableSeats(request.getTotalSeats());
-        trip.setDistanceKm(request.getDistanceKm());
+        trip.setDistanceKm(distanceKm);
         trip.setFuelConsumption(request.getFuelConsumption());
         trip.setFuelPrice(request.getFuelPrice());
         trip.setDriverRating(INITIAL_DRIVER_RATING);
@@ -81,19 +94,10 @@ public class TripService {
         return tripRepository.save(trip);
     }
 
-    private GeoPoint getCityCoordinates(String city){
-
-        switch (city.toLowerCase()){
-            case "vilnius":
-                return new GeoPoint(54.6872, 25.2797);
-            case "kaunas":
-                return new GeoPoint(54.8985, 23.9036);
-            case "klaipėda":
-            case "klaipeda":
-                return new GeoPoint(55.7033, 21.1443);
-            default:
-                throw new IllegalArgumentException("Unknown city");
-        }
+    private boolean isInLithuaniaBounds(double lat, double lon){
+        return Double.isFinite(lat) && Double.isFinite(lon)
+                && lat >= 53.8 && lat <= 56.5
+                && lon >= 20.8 && lon <= 26.9;
     }
 
     @Transactional

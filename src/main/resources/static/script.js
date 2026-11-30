@@ -8,6 +8,13 @@ const dropoffLocation = document.getElementById("dropoffLocation");
 const loginButton = document.getElementById("loginButton");
 const username = document.getElementById("username");
 const logoutButton = document.getElementById("logoutButton");
+const departureCityInput = document.getElementById("departureCity");
+const arrivalCityInput = document.getElementById("arrivalCity");
+
+let pickupPoint = null;
+let dropoffPoint = null;
+let departureCityPoint = null;
+let arrivalCityPoint = null;
 
 const tomorrow = new Date();
 tomorrow.setDate(tomorrow.getDate() + 1);
@@ -22,6 +29,192 @@ departureTimeInput.value = `${year}-${month}-${day}T15:10`;
 searchForm.addEventListener('submit', function (event) {
     event.preventDefault();
     searchTrips();
+});
+
+function setupCityAutocomplete(input, suggestionsId, onSelect) {
+    const suggestions = document.getElementById(suggestionsId);
+    let timer;
+    let requestId = 0;
+
+    input.addEventListener("input", () => {
+        onSelect(null);
+        clearTimeout(timer);
+        const currentRequest = ++requestId;
+        const text = input.value.trim();
+
+        suggestions.replaceChildren();
+        suggestions.hidden = true;
+
+        if (text.length < 2) return;
+
+        timer = setTimeout(async () => {
+            try {
+                const params = new URLSearchParams({text: text});
+                const response = await fetch("/api/locations/cities?" + params);
+
+                if (!response.ok) throw new Error("City search failed");
+
+                const cities = await response.json();
+
+                if (currentRequest !== requestId) return;
+
+                suggestions.replaceChildren();
+
+                cities.forEach(city => {
+                    const option = document.createElement("button");
+                    option.type = "button";
+                    option.className = "address-option";
+                    option.textContent = city.name;
+
+                    option.addEventListener("click", () => {
+                        input.value = city.name;
+
+                        onSelect({
+                            lat: city.lat,
+                            lon: city.lon
+                        });
+
+                        ++requestId;
+                        suggestions.hidden = true;
+                        suggestions.replaceChildren();
+                    });
+
+                    suggestions.appendChild(option);
+                });
+
+                if (cities.length === 0) {
+                    const info = document.createElement("div");
+                    info.className = "address-option";
+                    info.textContent = "No cities found";
+                    suggestions.appendChild(info);
+                }
+
+                suggestions.hidden = false;
+
+            } catch (error) {
+                if (currentRequest !== requestId) return;
+                suggestions.hidden = true;
+                console.error("City search failed:", error);
+            }
+        }, 350);
+    });
+
+    document.addEventListener("click", event => {
+        if (event.target !== input && !suggestions.contains(event.target)) {
+            suggestions.hidden = true;
+        }
+    });
+}
+
+setupCityAutocomplete(departureCityInput, "departureCitySuggestions", point => {
+    departureCityPoint = point;
+});
+
+setupCityAutocomplete(arrivalCityInput, "arrivalCitySuggestions", point => {
+    arrivalCityPoint = point;
+});
+
+function setupAddressAutocomplete(input, suggestionsId, cityInput, getCityPoint, onSelect) {
+    const suggestions = document.getElementById(suggestionsId);
+    let timer;
+    let requestId = 0;
+
+    input.addEventListener("input", () => {
+        onSelect(null);
+        clearTimeout(timer);
+
+        const currentRequest = ++requestId;
+        const text = input.value.trim();
+
+        if (!getCityPoint()) {
+            showMessage("Please select a city from the suggestions first.", false);
+            return;
+        }
+
+        suggestions.replaceChildren();
+        suggestions.hidden = true;
+
+        if (text.length < 3) return;
+
+        timer = setTimeout(async () => {
+            const params = new URLSearchParams({
+                text: text,
+                city: cityInput.value.trim()
+            });
+
+            const cityPoint = getCityPoint();
+
+            if (cityPoint) {
+                params.set("cityLat", cityPoint.lat);
+                params.set("cityLon", cityPoint.lon);
+            }
+
+            try {
+                const response = await fetch("/api/locations/search?" + params);
+                if (!response.ok) throw new Error("Address search failed");
+
+                const addresses = await response.json();
+
+                if (currentRequest !== requestId) return;
+
+                suggestions.replaceChildren();
+
+                addresses.forEach(address => {
+                    const option = document.createElement("button");
+                    option.type = "button";
+                    option.className = "address-option";
+                    option.textContent = address.formatted;
+
+                    option.addEventListener("click", () => {
+                        input.value = address.formatted;
+                        onSelect({lat: address.lat, lon: address.lon});
+                        ++requestId;
+                        suggestions.hidden = true;
+                        suggestions.replaceChildren();
+                    });
+
+                    suggestions.appendChild(option);
+                });
+
+                if (addresses.length === 0) {
+                    const info = document.createElement("div");
+                    info.textContent = "No addresses found";
+                    info.className = "address-option";
+                    suggestions.appendChild(info);
+                }
+
+                suggestions.hidden = false;
+            } catch (error) {
+                if (currentRequest !== requestId) return;
+                suggestions.replaceChildren();
+                suggestions.hidden = true;
+                showMessage("Could not load addresses", false);
+            }
+        }, 350);
+    });
+
+    cityInput.addEventListener("input", () => {
+        onSelect(null);
+        input.value = "";
+        clearTimeout(timer);
+        ++requestId;
+        suggestions.replaceChildren();
+        suggestions.hidden = true;
+    });
+
+    document.addEventListener("click", event => {
+        if (event.target !== input && !suggestions.contains(event.target)) {
+            suggestions.hidden = true;
+        }
+    });
+}
+
+setupAddressAutocomplete(pickupLocation, "pickupSuggestions", departureCityInput, () => departureCityPoint, point => {
+    pickupPoint = point;
+});
+
+setupAddressAutocomplete(dropoffLocation, "dropoffSuggestions", arrivalCityInput, () => arrivalCityPoint, point => {
+    dropoffPoint = point;
 });
 
 function showMessage(text, success) {
@@ -46,8 +239,16 @@ async function searchTrips() {
         departureTime: departureTime,
     });
 
-    params.set("pickupLocation", pickupLocation.value);
-    params.set("dropoffLocation", dropoffLocation.value);
+    if (!pickupPoint || !dropoffPoint) {
+        resultsCount.textContent = "0 found";
+        showMessage("Please select both addresses from the suggestions.", false);
+        return;
+    }
+
+    params.set("pickupLat", pickupPoint.lat);
+    params.set("pickupLon", pickupPoint.lon);
+    params.set("dropoffLat", dropoffPoint.lat);
+    params.set("dropoffLon", dropoffPoint.lon);
 
     try {
         const response = await fetch("/api/trips/search?" + params);
