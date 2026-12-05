@@ -1,144 +1,274 @@
 # CarTogether
 
-CarTogether - kelionių dalijimosi sistema, skirta padėti žmonėms rasti bendrakeleivius, sumažinti kelionių išlaidas ir efektyviau išnaudoti laisvas vietas automobilyje.
+„CarTogether“ - kelionių dalijimosi internetinė sistema, skirta padėti naudotojams ieškoti bendrakeleivių, skelbti keliones, rezervuoti vietas ir sumažinti kelionių išlaidas.
+
+Sistema sukurta pagal SaaS principus ir palaiko kelis atskirus klientus (angl. *tenants*). Kiekvieno kliento duomenys ir nustatymai yra atskirti, o naudotojų teisės valdomos pagal jų roles.
 
 ## 1. Projekto funkcionalumas
 
-II etape įgyvendintas veikiantis kelionių paieškos ir rezervavimo prototipas.
+Pagrindinės sistemos funkcijos:
 
-Pagrindinės funkcijos:
-- Kelionių paieška pagal išvykimo ir atvykimo miestus bei laiką.
-- Kelionių filtravimas pagal laisvas vietas, vairuotojo įvertinimą ir leidžiamą maršruto nukrypimą.
-- Kelionės kainos vienam keleiviui apskaičiavimas pagal atstumą, degalų sąnaudas ir kainą.
-- Laisvos vietos rezervavimas.
-- Rezervacijų peržiūra ir atšaukimas.
-- Klaidų ir konfliktinių situacijų apdorojimas.
-- Dviejų organizacijų duomenų atskyrimas (multitenancy).
+- Naudotojų registracija, prisijungimas ir atsijungimas.
+- Naudotojų rolių (`USER` ir `ADMIN`) valdymas.
+- Kelionių paskelbimas, peržiūra ir atšaukimas.
+- Kelionių paieška pagal išvykimo ir atvykimo miestus, laiką bei adresus.
+- Kelionių filtravimas pagal laisvas vietas ir leidžiamą maršruto nukrypimą.
+- Lietuvos miestų ir adresų paieška naudojant „Geoapify“.
+- Automatinis maršruto atstumo apskaičiavimas naudojant OSRM.
+- Kelionės kainos apskaičiavimas pagal atstumą, degalų sąnaudas ir kainą.
+- Laisvų vietų rezervavimas, rezervacijų peržiūra ir atšaukimas.
+- Rezervavimo konfliktų ir klaidų apdorojimas.
+- Skirtingų klientų duomenų ir nustatymų atskyrimas.
+- Apsauga nuo perteklinių rezervacijų, kai kelios užklausos vykdomos vienu metu.
 
 ## 2. Naudojamos technologijos
 
-- Java 21
-- Spring Boot 4.0.9
-- Spring Data JPA / Hibernate
-- H2 Database
-- Maven
-- HTML, CSS, JavaScript
-- JUnit 5 ir Mockito
+- **Java 21** – programavimo kalba.
+- **Spring Boot 4** – serverio programos kūrimas.
+- **Spring Security** – prisijungimas, autentifikavimas ir naudotojų teisės.
+- **Spring Data JPA / Hibernate** – duomenų bazės operacijos.
+- **PostgreSQL 17** – duomenų saugojimas.
+- **Spring Session JDBC** – prisijungimo sesijų saugojimas duomenų bazėje.
+- **Docker ir Docker Compose** – programos ir duomenų bazės paleidimas konteineriuose.
+- **Maven** – projekto priklausomybių ir testų valdymas.
+- **HTML, CSS, JavaScript** – naudotojo sąsaja.
+- **Geoapify API** – miestų ir adresų paieška.
+- **OSRM API** – maršrutų ir atstumų apskaičiavimas.
+- **JUnit 5 ir Mockito** – automatinis testavimas.
 
 ## 3. Sistemos paleidimas
 
-Reikalingos priemonės:
-- JDK 21
-- Git
-- Interneto ryšys Maven priklausomybėms atsisiųsti
+### 3.1. Reikalingos priemonės
 
-Atsisiųskite projektą:
+- Docker Desktop.
+- Git.
+- Interneto ryšys išorinėms paslaugoms pasiekti.
+- JDK 21, jeigu testai paleidžiami tiesiogiai per Maven.
+
+### 3.2. Projekto atsisiuntimas
 
 ```bash
 git clone https://github.com/briediss/CarTogether.git
 cd CarTogether
 ```
 
-Paleidimas Windows aplinkoje:
+### 3.3. Konfigūracija
 
-```powershell
-.\mvnw.cmd spring-boot:run
+Projekto pagrindiniame aplanke reikia sukurti `.env` failą ir nurodyti PostgreSQL slaptažodį bei „Geoapify“ API raktą:
+
+```env
+POSTGRES_PASSWORD=jusu_slaptazodis
+GEOAPIFY_API_KEY=jusu_api_raktas
 ```
 
-Paleidus programą, interneto naršyklėje atidarykite:
+Maršrutų skaičiavimui pagal numatytuosius nustatymus naudojama viešoji OSRM paslauga.
+
+### 3.4. Programos paleidimas
+
+Windows terminale arba IntelliJ IDEA terminale vykdykite:
+
+```powershell
+docker compose up --build -d
+```
+
+Ši komanda paleidžia du konteinerius:
+
+- `cartogether-app` – Spring Boot programą.
+- `cartogether-postgres` – PostgreSQL duomenų bazę.
+
+Paleidus programą, naršyklėje atidarykite:
 
 http://localhost:8080
 
-Programa naudoja failinę H2 duomenų bazę, kuri saugoma `data/` aplanke ir išlieka tarp paleidimų.
+### 3.5. Naudingos Docker komandos
 
-## 4. Demonstraciniai klientai
+Konteinerių būsenos patikrinimas:
 
-Prototipe paruoštos dvi organizacijos:
+```powershell
+docker compose ps
+```
 
-| Organizacija | API raktas | Tenant ID |
+Programos žurnalų peržiūra:
+
+```powershell
+docker compose logs app --tail=50
+```
+
+Programos sustabdymas:
+
+```powershell
+docker compose down
+```
+
+Duomenų bazės duomenys išsaugomi Docker tome, todėl konteinerius paleidus iš naujo jie išlieka.
+
+## 4. Naudotojai, rolės ir klientų atskyrimas
+
+Sistema palaiko dvi naudotojų roles:
+
+| Rolė | Galimybės |
+|---|---|
+| `USER` | Ieškoti, skelbti ir rezervuoti keliones, valdyti savo rezervacijas |
+| `ADMIN` | Naudotis įprastomis funkcijomis ir keisti savo kliento nustatymus |
+
+Kiekvienas naudotojas priklauso konkrečiam klientui, kuris identifikuojamas pagal `tenantId`.
+
+Klientas nustatomas serveryje pagal prisijungusį naudotoją. Duomenų bazės užklausose tikrinamas `tenantId`, todėl vieno kliento naudotojai negali pasiekti kito kliento kelionių ir rezervacijų.
+
+Kiekvienam klientui taip pat saugomas atskiras `maxDetourMinutes` nustatymas, apibrėžiantis didžiausią leidžiamą maršruto nukrypimą minutėmis. Šį nustatymą gali keisti tik administratorius.
+
+### Demonstracinės paskyros
+
+Paruoštoje demonstracinėje duomenų bazėje naudojamos šios paskyros:
+
+| Naudotojas | Klientas | Rolė |
 |---|---|---|
-| Vilnius Group | `demo-vilnius-key` | 1 |
-| Kaunas Group | `demo-kaunas-key` | 2 |
+| `titas@example.com` | 1 | `ADMIN` |
+| `titas@t` | 1 | `USER` |
+| `tomas@example.com` | 2 | `USER` |
 
-API raktai naudojami tik demonstraciniam organizacijos konteksto pasirinkimui. Tai nėra produkcinė autentifikavimo sistema.
+Šios paskyros naudojamos rolių ir klientų duomenų izoliavimo demonstracijai. Naujoje tuščioje duomenų bazėje jos automatiškai nesukuriamos.
 
-Kiekvienos organizacijos kelionės ir rezervacijos atskiriamos pagal `tenantId`.
+Dabartinėje registracijos realizacijoje nauji naudotojai priskiriami pirmajam klientui.
 
-## 5. Demonstraciniai duomenys
+## 5. Pagrindiniai API adresai
 
-Pradiniai kelionių duomenys sukuriami automatiškai pirmą kartą paleidus programą su tuščia duomenų baze.
+Sistema naudoja REST API. Daugumai užklausų reikalingas prisijungimas, o duomenis keičiančioms užklausoms naudojama CSRF apsauga.
 
-| Vairuotojas | Organizacija | Maršrutas |
+| Metodas | API adresas | Paskirtis |
 |---|---|---|
-| Titas | Vilnius Group | Vilnius → Kaunas |
-| Lukas | Vilnius Group | Vilnius → Kaunas |
-| Edvinas | Kaunas Group | Kaunas → Vilnius |
-| Klemensas | Kaunas Group | Vilnius → Klaipėda |
+| `POST` | `/api/auth/register` | Naudotojo registracija |
+| `GET` | `/api/auth/me` | Prisijungusio naudotojo informacija |
+| `GET` | `/api/auth/csrf` | CSRF žetono gavimas |
+| `GET` | `/api/locations/cities` | Miestų paieška |
+| `GET` | `/api/locations/search` | Adresų paieška |
+| `GET` | `/api/routes/distance` | Maršruto atstumo apskaičiavimas |
+| `GET` | `/api/trips/search` | Kelionių paieška |
+| `POST` | `/api/trips` | Kelionės paskelbimas |
+| `GET` | `/api/trips/mine` | Naudotojo paskelbtos kelionės |
+| `PATCH` | `/api/trips/{tripId}/cancel` | Kelionės atšaukimas |
+| `POST` | `/api/bookings?tripId=...` | Vietos rezervavimas |
+| `GET` | `/api/bookings` | Naudotojo rezervacijos |
+| `PATCH` | `/api/bookings/{bookingId}/cancel` | Rezervacijos atšaukimas |
+| `GET` | `/api/tenant-settings` | Kliento nustatymų peržiūra |
+| `PATCH` | `/api/tenant-settings?maxDetourMinutes=15` | Kliento nustatymų keitimas |
 
-Kelionės sukuriamos dienai po pirmojo paleidimo su tuščia duomenų baze. Vėliau jų datos nesikeičia, todėl, jei duomenų bazė jau buvo naudota, paieškoje reikia pasirinkti išsaugotą kelionės datą. Ją galima patikrinti H2 konsolėje lentelės `TRIP` stulpelyje `DEPARTURE_TIME`.
+## 6. Kokybės atributas - patikimumas
 
-Duomenys saugomi H2 duomenų bazėje, todėl pakartotinai paleidus programą jau egzistuojantys įrašai išlieka.
+Pagrindinis pasirinktas sistemos kokybės atributas yra **patikimumas**.
 
-## 6. Demonstravimo scenarijus
+Svarbiausias tikslas - užtikrinti, kad kelionės paskutinė laisva vieta nebūtų rezervuota daugiau nei vieną kartą, net jei kelios užklausos pateikiamos vienu metu.
 
-1. Paleisti programą ir atidaryti `http://localhost:8080`.
-2. Pasirinkti „Vilnius Group“.
-3. Ieškoti kelionės **Vilnius → Kaunas**. Jei programa ką tik pirmą kartą paleista su tuščia H2 duomenų baze, paieškoje pasirinkti **rytojaus datą ir 15:10**. Tito kelionė išvyksta 15:00, o Luko - 15:20, todėl abi patenka į ±30 min. paieškos intervalą.
-4. Peržiūrėti rastas keliones, kainas ir laisvas vietas.
-5. Paspausti „Reserve“ ir rezervuoti vietą.
-6. Skiltyje „My Bookings“ patikrinti sukurtą rezervaciją.
-7. Paspausti „Cancel Booking“ ir patikrinti, ar laisva vieta grąžinta.
-8. Pakeisti organizaciją į „Kaunas Group“ ir parodyti, kad pirmos organizacijos kelionės bei rezervacijos nepasiekiamos.
-9. Pademonstruoti klaidos arba konfliktinės situacijos apdorojimą.
-10. Paleisti automatinius testus.
+Šiam tikslui naudojami:
 
-## 7. API
+- Duomenų bazės transakcijos su `@Transactional`.
+- Atominis laisvų vietų skaičiaus mažinimas per `TripRepository`.
+- Rezervavimo konfliktų apdorojimas `BookingService`.
+- Integraciniai ir lygiagrečių užklausų testai.
 
-Visoms šioms API užklausoms reikalinga `X-API-Key` antraštė.
+### 6.1. Lygiagrečių rezervacijų bandymas
 
-| Metodas | Adresas | Paskirtis |
-|---|---|---|
-| GET | `/api/trips/search` | Kelionių paieška |
-| POST | `/api/bookings?tripId=1` | Vietos rezervavimas |
-| GET | `/api/bookings` | Organizacijos rezervacijos |
-| PATCH | `/api/bookings/1/cancel` | Rezervacijos atšaukimas |
+Bandymui naudojamas `BookingConcurrencyIT` testas.
 
-Kelionių paieškai naudojami parametrai: `departureCity`, `arrivalCity` ir `departureTime` (ISO datos ir laiko formatu, pvz., `2026-11-11T15:10:00`).
+Bandymo sąlygos:
 
-## 8. Automatiniai testai
+- Viena kelionė su viena laisva vieta.
+- 50 vienu metu vykdomų rezervavimo bandymų.
+- PostgreSQL duomenų bazė.
+- Tikrinamas laisvų vietų ir sukurtų rezervacijų skaičius.
 
-Testai tikrina:
+Sėkmės kriterijai:
 
-- Sėkmingą kelionių paiešką.
-- Ribines ir neteisingos įvesties situacijas.
-- Kelionės kainos apskaičiavimą.
-- Vietų rezervavimą ir konfliktus.
-- Rezervacijų atšaukimą.
-- Duomenų izoliavimą tarp organizacijų.
-- Transakcijos atšaukimą nepavykus grąžinti vietos.
-- Spring Boot programos konteksto paleidimą.
+| Rodiklis | Tikėtinas rezultatas |
+|---|---:|
+| Rezervavimo bandymai | 50 |
+| Sėkmingos rezervacijos | 1 |
+| Atmestos rezervacijos | 49 |
+| Likusios laisvos vietos | 0 |
+| Sukurtos aktyvios rezervacijos | 1 |
 
-Testams naudojama atskira H2 duomenų bazė.
+Bandymo metu patikrinama, kad sistema neleidžia rezervuoti daugiau vietų, negu jų yra.
 
-Windows aplinkoje:
+### 6.2. Bandymo paleidimas
+
+Bandymui naudojama atskira PostgreSQL duomenų bazė:
+
+`cartogether_concurrency_test`
+
+Jeigu jos dar nėra, ją galima sukurti:
+
+```powershell
+docker compose exec postgres psql -U cartogether -d cartogether -c "CREATE DATABASE cartogether_concurrency_test;"
+```
+
+Prieš paleidžiant testą Windows PowerShell terminale reikia nustatyti `POSTGRES_PASSWORD` aplinkos kintamąjį. Galima naudoti tą pačią reikšmę, kuri nurodyta vietiniame `.env` faile:
+
+```powershell
+$env:POSTGRES_PASSWORD = ((Get-Content .env | Where-Object { $_ -match '^POSTGRES_PASSWORD=' } | Select-Object -First 1) -replace '^POSTGRES_PASSWORD=', '').Trim().Trim('"').Trim("'")
+```
+
+Tada vykdykite:
+
+```powershell
+.\mvnw.cmd -Dtest=BookingConcurrencyIT test
+```
+
+Bandymas naudoja atskirą testavimo duomenų bazę, todėl nepakeičia pagrindinių demonstracinių kelionių.
+
+## 7. Automatinis testavimas
+
+Visus įprastus automatinius testus galima paleisti komanda:
 
 ```powershell
 .\mvnw.cmd clean test
 ```
 
-Sėkmingai atlikus testus, terminale pateikiamas pranešimas `BUILD SUCCESS`.
+Testuojamos šios sistemos dalys:
+
+- Kelionių paieška ir filtravimas.
+- Rezervavimo logika.
+- Rezervacijų atšaukimas.
+- Skirtingų klientų duomenų izoliavimas.
+- Naudotojų rolių ir prieigos apribojimai.
+- Klientų nustatymai.
+- Maršruto nukrypimo apskaičiavimas.
+- Lygiagrečių rezervacijų apdorojimas.
+
+Sėkmingai įvykdžius testus, Maven pateikia pranešimą `BUILD SUCCESS`.
+
+## 8. SaaS architektūra
+
+Sistema veikia kaip keliems klientams skirta internetinė paslauga.
+
+Pagrindiniai jos principai:
+
+- Keli klientai naudojasi ta pačia programos ir duomenų bazės infrastruktūra.
+- Kiekvieno kliento duomenys atskiriami naudojant `tenantId`.
+- Prieigos teisės tikrinamos Spring Boot serveryje.
+- Skirtingi klientai gali turėti atskirus maršruto nukrypimo nustatymus.
+- Programos ir duomenų bazės konfigūracija perduodama per aplinkos kintamuosius.
+- Sistema paleidžiama Docker konteineriuose.
+- Prisijungimo sesijos saugomos PostgreSQL naudojant Spring Session JDBC.
+
+Sesijų saugojimas duomenų bazėje leidžia išlaikyti prisijungimą perkrovus Spring Boot programos konteinerį.
 
 ## 9. Projekto struktūra
 
-- `model` - duomenų modeliai (`Trip`, `Booking`).
-- `repository` - duomenų saugojimas ir gavimas.
-- `service` - kelionių paieškos, kainos skaičiavimo, rezervavimo ir organizacijų logika.
-- `controller` - REST API.
-- `dto` - API atsakymų duomenų struktūros.
-- `exception` - klaidų apdorojimas.
-- `config` - pradinių demonstracinių duomenų sukūrimas.
-- `resources/static` - HTML, CSS ir JavaScript naudotojo sąsaja.
+Pagrindiniai projekto komponentai:
 
-## 10. Tolesnis vystymas
+- `controller` – HTTP užklausų priėmimas ir REST API.
+- `service` – sistemos verslo logika.
+- `repository` – darbas su duomenų baze.
+- `model` – duomenų bazės esybės.
+- `dto` – API duomenų perdavimo objektai.
+- `config` – sistemos saugumo ir kiti konfigūracijos nustatymai.
+- `src/main/resources/static` – HTML, CSS ir JavaScript naudotojo sąsaja.
+- `src/test` – vienetiniai ir integraciniai testai.
 
-III etape planuojama įgyvendinti naudotojų prisijungimą, roles, saugesnį organizacijų konteksto valdymą, klientų konfigūraciją ir konteinerizuotą programos paleidimą naudojant Docker.
+## 10. Architektūros dokumentas
+
+[III etapo architektūros dokumentas](docs/architektura.pdf)
+
+Dokumente aprašyta sistemos architektūra, projektavimo sprendimai,
+patikimumo bandymas, SaaS veikimas, pokyčiai nuo I etapo
+ir AI panaudojimas.
