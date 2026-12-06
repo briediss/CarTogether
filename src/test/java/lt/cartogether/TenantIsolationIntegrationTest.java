@@ -3,6 +3,7 @@ package lt.cartogether;
 import jakarta.transaction.Transactional;
 import lt.cartogether.exception.TripNotFoundException;
 import lt.cartogether.model.Trip;
+import lt.cartogether.model.User;
 import lt.cartogether.repository.TripRepository;
 import lt.cartogether.service.BookingService;
 import lt.cartogether.service.TenantService;
@@ -54,7 +55,11 @@ public class TenantIsolationIntegrationTest {
         Long tripId = trip.getId();
         Long otherTenantId = tenantService.getTenantId("demo-kaunas-key");
 
-        assertThrows(TripNotFoundException.class, () -> bookingService.bookTrip(otherTenantId, tripId));
+        User user = new User();
+        user.setId(99L);
+        user.setTenantId(otherTenantId);
+
+        assertThrows(TripNotFoundException.class, () -> bookingService.bookTripForUser(otherTenantId, tripId, user));
         Trip savedTrip = tripRepository.findById(tripId).orElseThrow();
         assertEquals(3, savedTrip.getAvailableSeats());
     }

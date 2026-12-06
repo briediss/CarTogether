@@ -1,12 +1,9 @@
 package lt.cartogether.controller;
 
 import lt.cartogether.model.Booking;
-import lt.cartogether.model.Trip;
 import lt.cartogether.model.User;
 import lt.cartogether.repository.UserRepository;
 import lt.cartogether.service.BookingService;
-import lt.cartogether.service.TenantService;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;

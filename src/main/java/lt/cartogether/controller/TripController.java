@@ -8,7 +8,6 @@ import lt.cartogether.model.Trip;
 import lt.cartogether.model.User;
 import lt.cartogether.repository.TripRepository;
 import lt.cartogether.repository.UserRepository;
-import lt.cartogether.service.TenantService;
 import lt.cartogether.service.TripMatchingService;
 import lt.cartogether.service.TripService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,21 +24,18 @@ import java.util.List;
 public class TripController {
 
     private final TripMatchingService tripMatchingService;
-    private final TenantService tenantService;
     private final TripService tripService;
     private final UserRepository userRepository;
     private final TripRepository tripRepository;
 
-    public TripController(TripMatchingService tripMatchingService, TenantService tenantService, TripService tripService, UserRepository userRepository, TripRepository tripRepository) {
+    public TripController(TripMatchingService tripMatchingService, TripService tripService, UserRepository userRepository, TripRepository tripRepository) {
         this.tripMatchingService = tripMatchingService;
-        this.tenantService = tenantService;
         this.tripService = tripService;
         this.userRepository = userRepository;
         this.tripRepository = tripRepository;
     }
 
     private User getCurrentUser(Principal principal){
-
         User user = userRepository.findByEmail(principal.getName());
 
         if (user == null){
@@ -92,27 +88,15 @@ public class TripController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Long createTrip(@RequestBody CreateTripRequest request, Principal principal){
-
-        User user = userRepository.findByEmail(principal.getName());
-
-        if (user == null){
-            throw new IllegalStateException("User not found");
-        }
-
+        User user = getCurrentUser(principal);
         Trip trip = tripService.createTrip(request, user);
-
         return trip.getId();
     }
 
     @GetMapping("/mine")
     public List<TripResponse> getMyTrips(Principal principal){
 
-        User user = userRepository.findByEmail(principal.getName());
-
-        if (user == null){
-            throw new IllegalStateException("User not found");
-        }
-
+        User user = getCurrentUser(principal);
         return tripRepository.findByDriver_Id(user.getId()).stream()
                 .map(trip -> {
                     TripResponse response = new TripResponse(
@@ -135,13 +119,7 @@ public class TripController {
 
     @PatchMapping("/{tripId}/cancel")
     public void cancelTrip(@PathVariable Long tripId, Principal principal){
-
-        User user = userRepository.findByEmail(principal.getName());
-
-        if (user == null) {
-            throw new IllegalStateException("User not found");
-        }
-
+        User user = getCurrentUser(principal);
         tripService.cancelTrip(tripId, user);
     }
 }

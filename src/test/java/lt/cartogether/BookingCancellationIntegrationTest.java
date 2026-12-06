@@ -2,8 +2,10 @@ package lt.cartogether;
 
 import lt.cartogether.model.Booking;
 import lt.cartogether.model.Trip;
+import lt.cartogether.model.User;
 import lt.cartogether.repository.BookingRepository;
 import lt.cartogether.repository.TripRepository;
+import lt.cartogether.repository.UserRepository;
 import lt.cartogether.service.BookingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,6 +31,9 @@ public class BookingCancellationIntegrationTest {
     @Autowired
     private TripRepository tripRepository;
 
+    @Autowired
+    private UserRepository userRepository;
+
     @Test
     void cancellationRollbackWhenSeatCannotBeReturned() {
 
@@ -43,7 +48,15 @@ public class BookingCancellationIntegrationTest {
 
         trip = tripRepository.saveAndFlush(trip);
 
+        User user = new User();
+        user.setTenantId(1L);
+        user.setName("Test User");
+        user.setEmail("rollback-test@example.com");
+        user.setPasswordHash("test-hash");
+        user = userRepository.saveAndFlush(user);
+
         Booking booking = new Booking();
+        booking.setUser(user);
         booking.setTenantId(1L);
         booking.setTrip(trip);
         booking.setBookingTime(LocalDateTime.now());
@@ -52,10 +65,11 @@ public class BookingCancellationIntegrationTest {
         booking = bookingRepository.saveAndFlush(booking);
 
         Long bookingId = booking.getId();
+        Long userId = user.getId();
 
-        assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(1L, bookingId));
+        assertThrows(IllegalStateException.class, () -> bookingService.cancelBookingForUser(1L, bookingId, userId));
 
-        Booking savedBooking = bookingRepository.findByIdAndTenantId(bookingId, 1L).orElseThrow();
+        Booking savedBooking = bookingRepository.findByIdAndTenantIdAndUser_Id(bookingId, 1L, userId).orElseThrow();
 
         assertFalse(savedBooking.isCancelled());
 

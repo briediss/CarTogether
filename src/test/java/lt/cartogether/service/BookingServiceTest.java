@@ -3,6 +3,7 @@ package lt.cartogether.service;
 import lt.cartogether.exception.TripNotFoundException;
 import lt.cartogether.model.Booking;
 import lt.cartogether.model.Trip;
+import lt.cartogether.model.User;
 import lt.cartogether.repository.BookingRepository;
 import lt.cartogether.repository.TripRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,20 @@ public class BookingServiceTest {
         service = new BookingService(tripRepository, bookingRepository);
     }
 
+    private User createUser(){
+        User user = new User();
+        user.setId(5L);
+        user.setTenantId(1L);
+        return user;
+    }
+
+    private User createOtherTenantUser(){
+        User user = new User();
+        user.setId(6L);
+        user.setTenantId(2L);
+        return user;
+    }
+
     private Trip createTrip(int availableSeats) {
 
         Trip trip = new Trip();
@@ -46,7 +61,7 @@ public class BookingServiceTest {
         when(tripRepository.reserveSeat(1L, 1L)).thenReturn(1);
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        Booking booking = service.bookTrip(1L, 1L);
+        Booking booking = service.bookTripForUser(1L, 1L, createUser());
 
         assertEquals(1L, booking.getTenantId());
         assertEquals(trip, booking.getTrip());
@@ -65,7 +80,7 @@ public class BookingServiceTest {
         when(tripRepository.findByIdAndTenantId(1L, 1L)).thenReturn(Optional.of(trip));
         when(tripRepository.reserveSeat(1L, 1L)).thenReturn(0);
 
-        assertThrows(IllegalStateException.class, () -> service.bookTrip(1L, 1L));
+        assertThrows(IllegalStateException.class, () -> service.bookTripForUser(1L, 1L, createUser()));
 
         verify(bookingRepository, never()).save(any());
     }
@@ -75,7 +90,7 @@ public class BookingServiceTest {
 
         when(tripRepository.findByIdAndTenantId(1L, 2L)).thenReturn(Optional.empty());
 
-        assertThrows(TripNotFoundException.class, () -> service.bookTrip(2L, 1L));
+        assertThrows(TripNotFoundException.class, () -> service.bookTripForUser(2L, 1L, createOtherTenantUser()));
 
         verify(tripRepository, never()).reserveSeat(anyLong(), anyLong());
     }
@@ -96,15 +111,15 @@ public class BookingServiceTest {
         cancelledBooking.setTrip(trip);
         cancelledBooking.setCancelled(true);
 
-        when(bookingRepository.findByIdAndTenantId(1L, 1L)).thenReturn(Optional.of(booking), Optional.of(cancelledBooking));
-        when(bookingRepository.cancelBooking(1L, 1L)).thenReturn(1);
+        when(bookingRepository.findByIdAndTenantIdAndUser_Id(1L, 1L, 5L)).thenReturn(Optional.of(booking), Optional.of(cancelledBooking));
+        when(bookingRepository.cancelBookingForUser(1L, 1L, 5L)).thenReturn(1);
         when(tripRepository.returnSeat(1L, 1L)).thenReturn(1);
 
-        Booking result = service.cancelBooking(1L, 1L);
+        Booking result = service.cancelBookingForUser(1L, 1L, 5L);
 
         assertTrue(result.isCancelled());
 
-        verify(bookingRepository).cancelBooking(1L, 1L);
+        verify(bookingRepository).cancelBookingForUser(1L, 1L, 5L);
         verify(tripRepository).returnSeat(1L, 1L);
     }
 
@@ -116,9 +131,9 @@ public class BookingServiceTest {
         booking.setTenantId(1L);
         booking.setCancelled(true);
 
-        when(bookingRepository.findByIdAndTenantId(1L, 1L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.findByIdAndTenantIdAndUser_Id(1L, 1L, 5L)).thenReturn(Optional.of(booking));
 
-        assertThrows(IllegalStateException.class, () -> service.cancelBooking(1L, 1L));
+        assertThrows(IllegalStateException.class, () -> service.cancelBookingForUser(1L, 1L, 5L));
 
         verify(bookingRepository, never()).save(any());
     }
@@ -133,10 +148,10 @@ public class BookingServiceTest {
         booking.setTrip(trip);
         booking.setCancelled(false);
 
-        when(bookingRepository.findByIdAndTenantId(1L, 1L)).thenReturn(Optional.of(booking));
-        when(bookingRepository.cancelBooking(1L, 1L)).thenReturn(1);
+        when(bookingRepository.findByIdAndTenantIdAndUser_Id(1L, 1L, 5L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.cancelBookingForUser(1L, 1L, 5L)).thenReturn(1);
         when(tripRepository.returnSeat(1L, 1L)).thenReturn(0);
 
-        assertThrows(IllegalStateException.class, () -> service.cancelBooking(1L, 1L));
+        assertThrows(IllegalStateException.class, () -> service.cancelBookingForUser(1L, 1L, 5L));
     }
 }
